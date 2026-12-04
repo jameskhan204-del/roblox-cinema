@@ -6,35 +6,23 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
       - name: Install Blender
         run: |
           wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
           tar -xf blender-4.2.3-linux-x64.tar.xz
           echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
-
-      - name: Verify Blender
-        run: blender --version
-
       - name: Render
         run: |
           mkdir -p out preview
           blender -b -noaudio -P scene.py
-
       - name: Save previews
         run: |
           cp out/*.png preview/ || true
-          ls -la preview
           git config user.name bot
           git config user.email bot@local
           git add preview
           git commit -m render || echo none
-          git push origin HEAD:main
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: render
-          path: out/*.png
+          git push
