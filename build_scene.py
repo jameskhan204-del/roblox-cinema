@@ -78,7 +78,7 @@ for x in (-5.9, 5.9):
     box((.25, FAR * 2, .36), (x - 1.7 if x > 0 else x + 1.7, 0, -.02), M["stone"], 0)
 for x in (-24, 24):
     box((30, FAR * 2, .22), (x, 0, -.09), M["grass"], 0)
-for y in range(-FAR, int(FAR), 8):
+for y in range(-int(FAR), int(FAR), 8):
     box((.22, 3.6, .21), (0, y, -.04), M["line"], 0)
 
 # ---------------- houses ----------------
