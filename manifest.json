@@ -1,0 +1,13 @@
+{
+  "characters": ["kid_a", "kid_b", "mom", "villager_m", "villager_f"],
+  "props": ["shoe", "bench", "sign_wood", "letter", "clock", "cake", "glove"],
+  "sets": {
+    "suburban_street": {"variants": 3},
+    "bedroom": {"variants": 2},
+    "school_classroom": {"variants": 1},
+    "village_square": {"variants": 1},
+    "hill_overlook": {"variants": 1}
+  },
+  "animations": ["idle", "walk", "run", "reach", "point", "sit", "fall", "climb"],
+  "faces": ["neutral", "happy", "sad", "shocked", "angry", "crying"]
+}
