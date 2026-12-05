@@ -203,18 +203,25 @@ cam = bpy.data.objects.new("CAM", cd)
 S.collection.objects.link(cam)
 S.camera = cam
 
+# ---------------- world ----------------
+w = bpy.data.worlds.new("W")
+S.world = w
+w.use_nodes = True
+bg = w.node_tree.nodes["Background"]
+bg.inputs[0].default_value = (.46, .68, .90, 1)
+bg.inputs[1].default_value = 0.55
+w.color = (.46, .68, .90)
+
 # ---------------- render ----------------
-S.render.engine = "BLENDER_WORKBENCH"
-S.display.shading.light = "STUDIO"
-S.display.shading.color_type = "MATERIAL"
-S.display.shading.show_shadows = True
-S.display.shading.shadow_intensity = 0.35
-S.display.shading.show_cavity = True
-S.display.shading.cavity_type = "BOTH"
-S.display.shading.curvature_ridge_factor = 1.2
-S.display.shading.curvature_valley_factor = 1.0
-S.display.shading.background_type = "VIEWPORT"
-S.display.shading.background_color = (.46, .68, .90)
+# CYCLES on CPU: needs no GPU, no EGL, no display. Workbench does.
+S.render.engine = "CYCLES"
+S.cycles.device = "CPU"
+S.cycles.samples = 12
+S.cycles.use_denoising = True
+S.cycles.max_bounces = 3
+S.cycles.diffuse_bounces = 2
+S.cycles.glossy_bounces = 1
+S.cycles.transmission_bounces = 1
 S.render.film_transparent = False
 S.render.resolution_x = 720
 S.render.resolution_y = 1280
