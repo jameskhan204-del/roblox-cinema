@@ -21,12 +21,24 @@ jobs:
       - name: Install Blender
         run: |
           set -euo pipefail
-          URL=https://download.blender.org/release/Blender4.2/blender-4.2.4-linux-x64.tar.xz
-          curl -fL --retry 4 --retry-delay 5 --retry-all-errors \
-            -o "$RUNNER_TEMP/blender.tar.xz" "$URL"
-          ls -lh "$RUNNER_TEMP/blender.tar.xz"
-          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
-          ls -d "$RUNNER_TEMP"/blender-4.2.4-linux-x64
+          F=blender-4.2.4-linux-x64.tar.xz
+          OUT="$RUNNER_TEMP/$F"
+          OK=0
+          for BASE in \
+            "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2" \
+            "https://ftp.nluug.nl/pub/graphics/blender/release/Blender4.2" \
+            "https://mirror.clarkson.edu/blender/release/Blender4.2" \
+            "https://download.blender.org/release/Blender4.2" ; do
+            echo "trying $BASE"
+            if curl -fL --retry 2 --retry-delay 3 --connect-timeout 20 \
+                -A "Mozilla/5.0" -o "$OUT" "$BASE/$F" ; then
+              OK=1; echo "got it from $BASE"; break
+            fi
+            echo "  failed, next mirror"
+          done
+          if [ "$OK" -ne 1 ]; then echo "::error::all blender mirrors failed"; exit 1; fi
+          ls -lh "$OUT"
+          tar -xf "$OUT" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/blender-4.2.4-linux-x64" >> "$GITHUB_PATH"
 
       - name: Install ffmpeg, fonts and GL libraries
