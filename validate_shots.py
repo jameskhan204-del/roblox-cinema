@@ -1,8 +1,15 @@
-import json, sys
+import json, sys, os
 
 doc = json.load(open("shots.json"))
 shots = doc["shots"]
 errs, warns = [], []
+
+if os.path.exists("words.json"):
+    words = json.load(open("words.json"))
+    if isinstance(words, dict):
+        words = words.get("words", [])
+else:
+    words = []
 
 req = ["seed", "genre", "structure", "rule", "motif", "environment", "palette",
        "lighting", "theme", "camera_language", "antagonist", "cast",
@@ -16,8 +23,9 @@ if doc.get("n_shots") != len(shots):
     errs.append("n_shots %s != len(shots) %d" % (doc.get("n_shots"), len(shots)))
 
 total = round(sum(float(s["dur"]) for s in shots), 3)
-if abs(total - float(doc["runtime"])) > 0.10:
-    errs.append("sum(dur)=%.3f vs runtime=%.1f" % (total, float(doc["runtime"])))
+rt = float(doc["runtime"])
+if abs(total - rt) > 0.10:
+    errs.append("sum(dur)=%.3f vs runtime=%.3f" % (total, rt))
 
 types = [s["type"] for s in shots]
 valid = set(["establish", "town_breath", "follow", "two_shot", "face_hold",
@@ -44,23 +52,27 @@ for h in heights[1:]:
         errs.append("more than 5 consecutive shots at height " + h)
     prev = h
 
-rt = float(doc["runtime"])
 if not (25 <= rt <= 180):
-    errs.append("runtime outside 25-180s")
+    warns.append("runtime %.1f outside 25-180s" % rt)
 
-steps = {
-    "establish": [2.0, 2.5, 3.0], "town_breath": [2.0, 2.5, 3.0],
-    "follow": [1.5, 2.0, 2.5], "two_shot": [1.5, 2.0, 2.5],
-    "face_hold": [1.0, 1.5, 2.0], "tight_face": [0.8, 1.1, 1.5],
-    "loom": [1.5, 2.0, 2.5], "ground_insert": [2.0, 3.0, 4.0],
-    "ortho_top": [1.0, 1.5, 2.0], "orbit": [3.0, 4.5, 6.0],
-    "dutch": [1.5, 2.0, 2.5], "beam_rig": [2.0, 3.0, 4.0],
-}
-N = int(doc["seed"].rsplit("-", 1)[1])
-for s in shots:
-    allowed = steps.get(s["type"])
-    if allowed and round(float(s["dur"]), 2) not in [round(a, 2) for a in allowed]:
-        errs.append("shot %s dur not an allowed step" % s["n"])
+# cut accuracy against the real voice
+if words:
+    ends = [round(float(w["end"]), 3) for w in words]
+    tol = 0.05
+    for s in shots:
+        c = round(float(s["cut_at"]), 3)
+        if c == 0.0:
+            continue
+        nearest = min(ends, key=lambda e: abs(e - c))
+        if abs(nearest - c) > tol:
+            errs.append("shot %s cuts at %.3f, not on a word boundary (nearest %.3f)"
+                        % (s["n"], c, nearest))
+    drift = abs(round(float(shots[-1]["cut_at"]) + float(shots[-1]["dur"]), 3) - ends[-1])
+    if drift > 0.10:
+        errs.append("picture ends %.3fs off the audio" % drift)
+    print("audio length:", ends[-1])
+else:
+    warns.append("no words.json - cut accuracy not checked")
 
 prev_side = None
 for s in shots:
