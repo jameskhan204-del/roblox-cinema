@@ -52,15 +52,23 @@ jobs:
 
       - name: Render frames
         run: |
+          set -euo pipefail
           mkdir -p /tmp/frames preview
-          blender -b -noaudio -P build_scene.py
-          ls /tmp/frames | wc -l
+          blender -b -noaudio -P build_scene.py 2>&1 | tail -40
+          N=$(ls /tmp/frames | wc -l)
+          echo "frames rendered: $N"
+          if [ "$N" -lt 100 ]; then
+            echo "::error::only $N frames rendered, expected several hundred"
+            exit 1
+          fi
 
       - name: Build captions
         run: python3 make_captions.py
 
       - name: Encode with audio and captions
         run: |
+          set -euo pipefail
+          test -f /tmp/frames/0000.png
           ffmpeg -y -framerate 24 -i /tmp/frames/%04d.png -i voice.mp3 \
             -vf "ass=captions.ass" \
             -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
