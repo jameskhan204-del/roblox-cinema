@@ -25,6 +25,8 @@ jobs:
           ls /tmp/frames | wc -l
       - name: Encode mp4
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
           ffmpeg -y -framerate 24 -i /tmp/frames/%04d.png \
             -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
             -movflags +faststart /tmp/short_v1.mp4
