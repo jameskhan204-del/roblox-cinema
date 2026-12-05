@@ -29,10 +29,14 @@ jobs:
           ls -d "$RUNNER_TEMP"/blender-4.2.4-linux-x64
           echo "$RUNNER_TEMP/blender-4.2.4-linux-x64" >> "$GITHUB_PATH"
 
-      - name: Install ffmpeg and fonts
+      - name: Install ffmpeg, fonts and GL libraries
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core \
+            libegl1 libgl1 libglx-mesa0 libgles2 libsm6 libice6 \
+            libxi6 libxrender1 libxfixes3 libxxf86vm1 libxkbcommon0
+          echo "GL libs installed"
+          ldconfig -p | grep -c libEGL
 
       - name: Install whisper
         run: pip install -q faster-whisper numpy
