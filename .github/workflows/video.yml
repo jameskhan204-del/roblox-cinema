@@ -1,0 +1,47 @@
+name: video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf blender-4.2.3-linux-x64.tar.xz
+          echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
+      - name: Validate shots
+        run: python3 validate_shots.py
+      - name: Render frames
+        run: |
+          mkdir -p /tmp/frames preview
+          blender -b -noaudio -P build_scene.py
+          ls /tmp/frames | wc -l
+      - name: Encode mp4
+        run: |
+          ffmpeg -y -framerate 24 -i /tmp/frames/%04d.png \
+            -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
+            -movflags +faststart /tmp/short_v1.mp4
+          ls -lh /tmp/short_v1.mp4
+      - name: Contact sheet
+        run: |
+          ffmpeg -y -framerate 24 -i /tmp/frames/%04d.png \
+            -vf "select='not(mod(n,55))',scale=200:-1,tile=4x3" \
+            -frames:v 1 preview/short_v1_contact.png || true
+      - name: Commit contact sheet
+        run: |
+          git config user.name bot
+          git config user.email bot@local
+          git add preview
+          git commit -m "contact sheet" || echo none
+          git push
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1 --yes 2>/dev/null || true
+          gh release create v1 /tmp/short_v1.mp4 --title "short v1" --notes "generated"
