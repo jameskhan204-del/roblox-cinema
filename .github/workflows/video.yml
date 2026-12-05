@@ -20,9 +20,14 @@ jobs:
 
       - name: Install Blender
         run: |
-          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
-          tar -xf blender-4.2.3-linux-x64.tar.xz
-          echo "$PWD/blender-4.2.3-linux-x64" >> $GITHUB_PATH
+          set -euo pipefail
+          URL=https://download.blender.org/release/Blender4.2/blender-4.2.4-linux-x64.tar.xz
+          curl -fL --retry 4 --retry-delay 5 --retry-all-errors \
+            -o "$RUNNER_TEMP/blender.tar.xz" "$URL"
+          ls -lh "$RUNNER_TEMP/blender.tar.xz"
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+          ls -d "$RUNNER_TEMP"/blender-4.2.4-linux-x64
+          echo "$RUNNER_TEMP/blender-4.2.4-linux-x64" >> "$GITHUB_PATH"
 
       - name: Install ffmpeg and fonts
         run: |
